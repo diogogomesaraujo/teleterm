@@ -1,10 +1,10 @@
 use std::error::Error;
 
-use teleterm::server;
+use telterm::server;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    let server = server::Server::new("localhost", Some(8293));
+    let server = server::Server::new("localhost", "8080");
     server.run().await?;
     Ok(())
 }

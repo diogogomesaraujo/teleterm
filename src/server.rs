@@ -10,7 +10,7 @@ use tokio_util::codec::{Framed, LinesCodec};
 #[derive(Clone)]
 pub struct Server {
     ip_address: String,
-    port: Option<String>,
+    port: String,
     addresses: HashMap<SocketAddr, Tx>,
 }
 
@@ -21,13 +21,10 @@ pub struct Participant {
 }
 
 impl Server {
-    pub fn new(ip_address: &str, port: Option<u32>) -> Self {
+    pub fn new(ip_address: &str, port: &str) -> Self {
         Self {
             ip_address: ip_address.to_string(),
-            port: match port {
-                Some(p) => Some(p.to_string()),
-                None => None,
-            },
+            port: port.to_string(),
             addresses: HashMap::new(),
         }
     }
@@ -49,15 +46,14 @@ impl Server {
         let (mut writer, mut reader) = lines.split();
         let (tx, rx) = mpsc::unbounded_channel::<String>();
 
-        // add participant to the server
         let mut participant = Participant {
             receiver: rx,
-            sender: tx.clone(),
+            sender: tx,
             address,
         };
         {
             let mut server = server.lock().await;
-            server.addresses.insert(address, tx.clone());
+            server.addresses.insert(address, participant.sender);
         }
 
         loop {
@@ -65,7 +61,6 @@ impl Server {
                 Some(msg) = participant.receiver.recv() => {
                     writer.send(msg).await?;
                 }
-
                 Some(Ok(msg)) = reader.next() => {
                     server.lock().await.broadcast(&participant.address, &msg).await;
                 }
@@ -74,22 +69,20 @@ impl Server {
     }
 
     pub async fn run(&self) -> Result<(), Box<dyn Error>> {
-        // initialize the socket
-        let address = match &self.port {
-            Some(p) => format!("{}:{}", self.ip_address, p),
-            None => self.ip_address.clone(),
+        let address = match self.port.as_str() {
+            "" => self.ip_address.clone(),
+            _ => format!("{}:{}", self.ip_address, self.port),
         };
-        let listener = TcpListener::bind(address).await?;
 
-        // create the server instance that will be shared between threads
+        let listener = TcpListener::bind(address).await?;
         let server = Arc::new(Mutex::new(self.clone()));
 
-        // initialize the thread handler
+        println!("Server running on port {}", self.port);
+
         let mut handles = vec![];
 
         loop {
             let (stream, address) = listener.accept().await?;
-
             let server = server.clone();
 
             let handle = tokio::spawn(async move {
