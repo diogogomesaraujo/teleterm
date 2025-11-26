@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use telterm::client;
+use tokio_chat::client;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {

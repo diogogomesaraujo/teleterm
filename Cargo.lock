@@ -336,16 +336,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "telterm"
-version = "0.1.0"
-dependencies = [
- "futures",
- "tokio",
- "tokio-stream",
- "tokio-util",
-]
-
-[[package]]
 name = "tokio"
 version = "1.47.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -363,6 +353,16 @@ dependencies = [
  "socket2",
  "tokio-macros",
  "windows-sys",
+]
+
+[[package]]
+name = "tokio-chat"
+version = "0.1.0"
+dependencies = [
+ "futures",
+ "tokio",
+ "tokio-stream",
+ "tokio-util",
 ]
 
 [[package]]
